@@ -1,0 +1,58 @@
+name: PurplePlate
+description: A platform to discover and share delicious purple-themed recipes.
+
+features:
+  authentication:
+    user_entity: User
+    jwt_secret: env(JWT_SECRET)
+  file_upload:
+    storage_provider: local # Use 's3' for production
+    # s3_config: # Uncomment and configure for S3
+    #   bucket_name: env(S3_BUCKET)
+    #   region: env(S3_REGION)
+    #   access_key_id: env(S3_ACCESS_KEY_ID)
+    #   secret_access_key: env(S3_SECRET_ACCESS_KEY)
+
+entities:
+  User:
+    properties:
+      name: string(required=true)
+      email: string(unique=true, required=true)
+      password: password
+    relationships:
+      - type: hasMany
+        entity: Recipe
+
+  Category:
+    properties:
+      name: string(unique=true, required=true)
+    relationships:
+      - type: hasMany
+        entity: Recipe
+
+  Recipe:
+    properties:
+      title: string(required=true)
+      description: string(required=true)
+      ingredients:
+        type: array
+        items: string
+      instructions:
+        type: array
+        items: string
+      prepTime: number # in minutes
+      cookTime: number # in minutes
+      imageUrl: file
+    relationships:
+      - type: belongsTo
+        entity: User
+        foreignKey: authorId
+      - type: belongsTo
+        entity: Category
+        foreignKey: categoryId
+    access_policies:
+      - role: Authenticated
+        permissions: [create, read]
+        # Users can only update/delete their own recipes, this logic is handled by Manifest by default for belongsTo relationships
+      - role: Owner
+        permissions: [update, delete]
